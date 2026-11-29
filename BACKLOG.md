@@ -6,11 +6,6 @@ Convención: un ítem = un trabajo con criterio de cierre. Al cerrarlo se mueve 
 
 ## Abiertos
 
-### 1. Fase 1: backend
-- **Estado:** prueba real parcial (2026-11-29): 3 filas en el Sheet (1 TikTok resumido por Claude, 2 Reels "Sin procesar", causa sin confirmar). Faltan 2 TikTok (uno corto) y probar un duplicado. Se usa Claude Haiku 5.5.
-- **Qué y por qué:** `apps-script/Code.gs` con `add`, `list`, `update`, `delete`, `config` (y `setup()`). Brief secciones 7-10 y 12.
-- **Criterio de cierre:** 5 links reales (3 TikTok, 2 Instagram) dejan fila con título, resumen y categoría, o "Sin procesar" sin romper nada.
-
 ### 2. Fase 2: frontend básico
 - **Estado:** pendiente
 - **Qué y por qué:** lista, búsqueda, filtros, cambio de estado, ajustes. Brief sección 11.
