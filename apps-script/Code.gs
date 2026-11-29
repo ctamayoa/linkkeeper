@@ -103,6 +103,7 @@ function doPost(e) {
       case 'list': return responder_({ ok: true, rows: leerFilas_() });
       case 'update': return responder_(actualizar_(datos));
       case 'delete': return responder_(borrar_(datos));
+      case 'reprocess': return responder_(reprocesar_(datos));
       case 'config': return responder_({ ok: true, categorias: leerCategorias_() });
       default: return responder_({ ok: false, error: 'bad_request' });
     }
@@ -199,6 +200,42 @@ function procesar_(url, plataforma) {
     cambios.etiquetas = ia.etiquetas;
   }
   return cambios;
+}
+
+/**
+ * Vuelve a intentar el resumen de una fila "Sin procesar". No pisa lo que el
+ * usuario ya haya puesto a mano; una fila con título propio no se toca.
+ */
+function reprocesar_(datos) {
+  if (typeof datos.id !== 'string' || !datos.id) return { ok: false, error: 'bad_request' };
+  var fila = leerFilas_().filter(function (f) { return f.id === datos.id; })[0];
+  if (!fila) return { ok: false, error: 'not_found' };
+  if (fila.titulo !== TITULO_SIN_PROCESAR) return { ok: true, resumido: false, row: fila };
+
+  // La hoja se puede editar a mano: el link se vuelve a revisar antes de pedirlo.
+  var parte = analizarUrl_(fila.url);
+  if (!parte) return { ok: false, error: 'invalid_url' };
+  var cambios = procesar_(armarUrl_(parte), plataformaDe_(parte.host));
+
+  var resultado = conBloqueo_(function () {
+    // Se lee de nuevo: pudo cambiar mientras se esperaba a la IA.
+    var actual = leerFilas_().filter(function (f) { return f.id === datos.id; })[0];
+    if (!actual) return null;
+    var aplicar = {};
+    if (cambios.autor && !actual.autor) aplicar.autor = cambios.autor;
+    var resumido = Boolean(cambios.titulo) && actual.titulo === TITULO_SIN_PROCESAR;
+    if (resumido) {
+      aplicar.titulo = cambios.titulo;
+      aplicar.resumen = cambios.resumen;
+      aplicar.info_pobre = cambios.info_pobre;
+      if (actual.categoria === CATEGORIA_POR_DEFECTO) aplicar.categoria = cambios.categoria;
+      if (!actual.etiquetas) aplicar.etiquetas = cambios.etiquetas;
+    }
+    return { resumido: resumido, row: escribirCambios_(datos.id, aplicar) };
+  });
+  return resultado
+    ? { ok: true, resumido: resultado.resumido, row: resultado.row }
+    : { ok: false, error: 'not_found' };
 }
 
 function actualizar_(datos) {

@@ -22,7 +22,7 @@ Convención: un ítem = un trabajo con criterio de cierre. Al cerrarlo se mueve 
 - **Criterio de cierre:** 50 links procesados sin duplicados.
 
 ### 5. Fase 5: pulido
-- **Estado:** pendiente
+- **Estado:** código listo en rama `fase-5-pulido` (`reprocess`, mensajes, README), 35 pruebas en Node y navegador con datos simulados. Sin publicar. Requiere pegar el `Code.gs` nuevo. Falta verificar en real las pruebas de la sección 15 (link corto, Reel, duplicado, sin internet, descripción con instrucciones, token incorrecto).
 - **Qué y por qué:** `reprocess` para "Sin procesar", mensajes claros, README, cola sin conexión si no quedó antes.
 - **Criterio de cierre:** pasan las pruebas mínimas de la sección 15 del brief.
 

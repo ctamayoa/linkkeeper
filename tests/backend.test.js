@@ -237,6 +237,44 @@ test('update y delete', () => {
   assert.equal(post({ action: 'list' }).rows.length, 0);
 });
 
+test('reprocess: resume una fila Sin procesar sin pisar lo puesto a mano', () => {
+  let conRed = false;
+  const base = redNormal();
+  const { post, pedidos } = entorno((url) => (conRed ? base(url) : respuesta(500)));
+  const { id } = post({ action: 'add', url: VIDEO }).row;
+  const sinSuerte = post({ action: 'reprocess', id });
+  assert.equal(sinSuerte.resumido, false);
+  assert.equal(sinSuerte.row.titulo, 'Sin procesar');
+
+  post({ action: 'update', id, estado: 'probado', notas: 'mía', etiquetas: 'propia' });
+  conRed = true;
+  const r = post({ action: 'reprocess', id });
+  assert.equal(r.resumido, true);
+  assert.equal(r.row.titulo, 'Agentes con Claude');
+  assert.equal(r.row.categoria, 'Prompts');
+  assert.equal(r.row.etiquetas, 'propia');
+  assert.equal(r.row.notas, 'mía');
+  assert.equal(r.row.estado, 'probado');
+  assert.equal(r.row.info_pobre, false);
+  assert.equal(post({ action: 'list' }).rows.length, 1);
+
+  // Ya resumida: no vuelve a gastar en la IA.
+  const antes = pedidos.length;
+  assert.equal(post({ action: 'reprocess', id }).resumido, false);
+  assert.equal(pedidos.length, antes);
+});
+
+test('reprocess: id desconocido o link manipulado en la hoja', () => {
+  const { post, pedidos, hojas } = entorno(() => respuesta(500));
+  assert.equal(post({ action: 'reprocess' }).error, 'bad_request');
+  assert.equal(post({ action: 'reprocess', id: 'nada' }).error, 'not_found');
+  const { id } = post({ action: 'add', url: VIDEO }).row;
+  hojas.Links.datos[1][2] = 'http://169.254.169.254/latest';
+  const antes = pedidos.length;
+  assert.equal(post({ action: 'reprocess', id }).error, 'invalid_url');
+  assert.equal(pedidos.length, antes);
+});
+
 test('config devuelve las categorías y los errores no filtran detalles', () => {
   const { ctx, post, hojas } = entorno();
   assert.equal(post({ action: 'config' }).categorias.length, 6);

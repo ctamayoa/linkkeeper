@@ -17,7 +17,8 @@ const MENSAJES = {
   not_found: 'Ese link ya no existe. Toca Actualizar.',
   busy: 'El servicio está ocupado. Intenta de nuevo en un momento.',
   sin_conexion: 'No se pudo conectar. Revisa tu internet y la dirección en Ajustes.',
-  server_error: 'Algo falló al guardar los datos. Intenta de nuevo.',
+  bad_request: 'Tu Google no entendió el pedido. Puede que falte actualizar el código en Apps Script.',
+  server_error: 'Algo falló en tu Google. Intenta de nuevo en un momento.',
 };
 
 /* ---------- Lógica sin pantalla (se prueba en Node) ---------- */
@@ -195,6 +196,7 @@ function fechaCorta(iso) {
 function iniciar() {
   const $ = (id) => document.getElementById(id);
   let filas = [];
+  let cargado = false;
   let categorias = [];
   let idAbierto = '';
   let idNuevo = '';
@@ -280,6 +282,7 @@ function iniciar() {
       abrir.rel = 'noopener noreferrer';
       acciones.append(abrir);
     }
+    if (f.titulo === 'Sin procesar') acciones.append(boton('Reintentar resumen', (b) => reintentar(f.id, b)));
     if (f.estado !== 'probado') acciones.append(boton('Probado', (b) => cambiarEstado(f.id, 'probado', b)));
     if (f.estado !== 'descartado') acciones.append(boton('Descartar', (b) => cambiarEstado(f.id, 'descartado', b)));
     if (f.estado !== 'pendiente') acciones.append(boton('Pendiente', (b) => cambiarEstado(f.id, 'pendiente', b)));
@@ -295,7 +298,8 @@ function iniciar() {
       plataforma: $('filtro-plataforma').value,
     });
     $('lista').replaceChildren(...visibles.map(tarjeta));
-    if (!filas.length) $('conteo').textContent = 'Todavía no hay links.';
+    // Si la lista no se pudo cargar, no se afirma que esté vacía.
+    if (!filas.length) $('conteo').textContent = cargado ? 'Todavía no hay links.' : '';
     else if (!visibles.length) $('conteo').textContent = 'Nada coincide con la búsqueda y los filtros.';
     else $('conteo').textContent = visibles.length === 1 ? '1 link' : `${visibles.length} links`;
   }
@@ -323,6 +327,7 @@ function iniciar() {
     try {
       const [lista, config] = await Promise.all([llamar('list'), llamar('config')]);
       filas = lista.rows;
+      cargado = true;
       categorias = config.categorias;
       llenarCategorias();
       if (!conservarAviso) avisar('');
@@ -340,6 +345,22 @@ function iniciar() {
       const r = await llamar('update', { id, estado });
       reemplazar(r.row);
       avisar('');
+      pintar();
+    } catch (err) {
+      origen.disabled = false;
+      avisar(mensajeDeError(err.message), true);
+    }
+  }
+
+  async function reintentar(id, origen) {
+    origen.disabled = true;
+    avisar('Resumiendo… puede tardar unos segundos.');
+    try {
+      const r = await llamar('reprocess', { id });
+      reemplazar(r.row);
+      if (r.resumido) avisar('Resumen listo.');
+      else if (r.row.titulo !== 'Sin procesar') avisar('Ese link ya tenía título.');
+      else avisar('Todavía no se pudo resumir. Prueba más tarde o tócalo para ponerle un título.', true);
       pintar();
     } catch (err) {
       origen.disabled = false;
