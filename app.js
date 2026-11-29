@@ -3,6 +3,7 @@
 
 const CLAVE_URL = 'linkkeeper.url';
 const CLAVE_TOKEN = 'linkkeeper.token';
+const CLAVE_COLA = 'linkkeeper.cola';
 const NOMBRES_RED = { tiktok: 'TikTok', instagram: 'Instagram', otra: 'Otra' };
 const TIEMPO_MAXIMO_MS = 90000;
 
@@ -35,6 +36,52 @@ function linkSeguro(url) {
 function extraerLink(texto) {
   const m = String(texto || '').match(/https?:\/\/[^\s<>"'`]+/i);
   return m ? m[0] : '';
+}
+
+/** Link que llega desde el menú Compartir; puede venir en title, text o url. */
+function linkCompartido(consulta) {
+  const p = new URLSearchParams(consulta);
+  return extraerLink(['title', 'text', 'url'].map((k) => p.get(k) || '').join(' '));
+}
+
+/* Cola de links por enviar: se guarda antes de enviar para no perder ninguno. */
+function leerCola(almacen) {
+  try {
+    const cola = JSON.parse(almacen.getItem(CLAVE_COLA) || '[]');
+    return Array.isArray(cola) ? cola.filter((u) => typeof u === 'string' && u) : [];
+  } catch (err) {
+    return [];
+  }
+}
+
+function encolar(almacen, url) {
+  const cola = leerCola(almacen);
+  if (!cola.includes(url)) almacen.setItem(CLAVE_COLA, JSON.stringify([...cola, url]));
+}
+
+function desencolar(almacen, url) {
+  almacen.setItem(CLAVE_COLA, JSON.stringify(leerCola(almacen).filter((u) => u !== url)));
+}
+
+/**
+ * Envía los links en orden. Si uno falla se detiene y los conserva; solo se
+ * descarta el que el backend declara inválido. Devuelve el error que la detuvo.
+ */
+async function vaciarCola(almacen, enviar, alResultado) {
+  let url = leerCola(almacen)[0];
+  while (url) {
+    try {
+      const r = await enviar(url);
+      desencolar(almacen, url);
+      alResultado(r, '');
+    } catch (err) {
+      if (err.message !== 'invalid_url') return err.message;
+      desencolar(almacen, url);
+      alResultado(null, err.message);
+    }
+    url = leerCola(almacen)[0];
+  }
+  return '';
 }
 
 function sinTildes(texto) {
@@ -179,19 +226,19 @@ function iniciar() {
     else filas[i] = fila;
   }
 
-  async function cargar() {
+  async function cargar(conservarAviso = false) {
     if (!ajustes().token) {
       abrirAjustes();
       return;
     }
     $('btn-actualizar').disabled = true;
-    avisar('Cargando…');
+    if (!conservarAviso) avisar('Cargando…');
     try {
       const [lista, config] = await Promise.all([llamar('list'), llamar('config')]);
       filas = lista.rows;
       categorias = config.categorias;
       llenarCategorias();
-      avisar('');
+      if (!conservarAviso) avisar('');
     } catch (err) {
       avisar(mensajeDeError(err.message), true);
     } finally {
@@ -213,35 +260,52 @@ function iniciar() {
     }
   }
 
-  async function guardarLink(texto) {
+  function mostrarGuardado(r) {
+    reemplazar(r.row);
+    idNuevo = r.row.id;
+    // Se quitan los filtros para que la ficha quede a la vista.
+    $('buscar').value = '';
+    $('filtro-categoria').value = '';
+    $('filtro-plataforma').value = '';
+    $('filtro-estado').value = r.row.estado;
+    avisar(r.duplicate ? 'Ya lo tenías.' : 'Guardado.');
+    pintar();
+    const nueva = document.querySelector('.tarjeta.nueva');
+    if (nueva) nueva.scrollIntoView({ block: 'center' });
+  }
+
+  async function enviarPendientes() {
+    // Si ya hay un envío en marcha, él mismo tomará los links recién agregados.
+    if (guardando || !leerCola(localStorage).length) return;
+    guardando = true;
+    avisar('Guardando…');
+    const error = await vaciarCola(localStorage, (url) => llamar('add', { url }), (r, codigo) => {
+      if (r) mostrarGuardado(r);
+      else avisar(mensajeDeError(codigo), true);
+    });
+    guardando = false;
+    if (error) {
+      const n = leerCola(localStorage).length;
+      const cuantos = n === 1 ? 'Hay 1 link sin enviar' : `Hay ${n} links sin enviar`;
+      avisar(`${mensajeDeError(error)} ${cuantos} en este dispositivo; toca Actualizar para reintentar.`, true);
+    }
+  }
+
+  function guardarLink(texto) {
     const url = extraerLink(texto);
     if (!url) {
       avisar(MENSAJES.invalid_url, true);
       return;
     }
-    if (guardando) return;
-    guardando = true;
-    $('btn-pegar').disabled = true;
-    avisar('Guardando…');
-    try {
-      const r = await llamar('add', { url });
-      reemplazar(r.row);
-      idNuevo = r.row.id;
-      // Se quitan los filtros para que la ficha quede a la vista.
-      $('buscar').value = '';
-      $('filtro-categoria').value = '';
-      $('filtro-plataforma').value = '';
-      $('filtro-estado').value = r.row.estado;
-      avisar(r.duplicate ? 'Ya lo tenías.' : 'Guardado.');
-      pintar();
-      const nueva = document.querySelector('.tarjeta.nueva');
-      if (nueva) nueva.scrollIntoView({ block: 'center' });
-    } catch (err) {
-      avisar(`${mensajeDeError(err.message)} El link no se guardó.`, true);
-    } finally {
-      guardando = false;
-      $('btn-pegar').disabled = false;
-    }
+    encolar(localStorage, url);
+    enviarPendientes();
+  }
+
+  /** Envía lo pendiente y después refresca la lista sin borrar el resultado. */
+  async function sincronizar() {
+    const habiaPendientes = leerCola(localStorage).length > 0;
+    await enviarPendientes();
+    await cargar(habiaPendientes);
   }
 
   async function pegar() {
@@ -332,12 +396,13 @@ function iniciar() {
     localStorage.setItem(CLAVE_URL, url);
     localStorage.setItem(CLAVE_TOKEN, token);
     $('dlg-ajustes').close();
-    cargar();
+    sincronizar();
   }
 
   $('buscar').addEventListener('input', pintar);
   ['filtro-estado', 'filtro-categoria', 'filtro-plataforma'].forEach((id) => $(id).addEventListener('change', pintar));
-  $('btn-actualizar').addEventListener('click', cargar);
+  $('btn-actualizar').addEventListener('click', sincronizar);
+  window.addEventListener('online', enviarPendientes);
   $('btn-ajustes').addEventListener('click', abrirAjustes);
   $('btn-pegar').addEventListener('click', pegar);
   $('form-ajustes').addEventListener('submit', guardarAjustes);
@@ -354,11 +419,23 @@ function iniciar() {
     b.addEventListener('click', () => b.closest('dialog').close());
   });
 
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch((err) => console.warn(err));
+  }
+
+  const compartido = linkCompartido(window.location.search);
+  if (compartido) encolar(localStorage, compartido);
+  // Se limpia la dirección para que recargar no repita el envío.
+  if (window.location.search) window.history.replaceState(null, '', window.location.pathname);
+
   pintar();
-  cargar();
+  sincronizar();
 }
 
 if (typeof document !== 'undefined') iniciar();
 if (typeof module !== 'undefined') {
-  module.exports = { mensajeDeError, urlBackendValida, linkSeguro, extraerLink, filtrar };
+  module.exports = {
+    mensajeDeError, urlBackendValida, linkSeguro, extraerLink, filtrar,
+    linkCompartido, leerCola, encolar, desencolar, vaciarCola,
+  };
 }

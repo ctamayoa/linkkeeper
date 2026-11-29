@@ -12,7 +12,7 @@ Convención: un ítem = un trabajo con criterio de cierre. Al cerrarlo se mueve 
 - **Criterio de cierre:** funciona en el móvil con datos reales.
 
 ### 3. Fase 3: PWA y Compartir
-- **Estado:** pendiente
+- **Estado:** código listo en rama `fase-3-pwa` (incluye la cola sin conexión), probado en navegador de PC con datos simulados. Sin publicar. Falta probar instalación y Compartir en el teléfono, después de probar la Fase 2.
 - **Qué y por qué:** manifest, service worker, iconos, `share_target`.
 - **Criterio de cierre:** instalada en Chrome Android, aparece en Compartir de TikTok e Instagram y guarda el link.
 
