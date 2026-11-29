@@ -6,11 +6,6 @@ Convención: un ítem = un trabajo con criterio de cierre. Al cerrarlo se mueve 
 
 ## Abiertos
 
-### 2. Fase 2: frontend básico
-- **Estado:** código listo (rama `fase-2-frontend`), probado en navegador a 375 px con datos simulados. Pantallas publicadas en https://ctamayoa.github.io/linkkeeper/. Falta publicar el backend como aplicación web y probar en el celular. Incluye ya "Pegar link" y "Borrar".
-- **Qué y por qué:** lista, búsqueda, filtros, cambio de estado, ajustes. Brief sección 11.
-- **Criterio de cierre:** funciona en el móvil con datos reales.
-
 ### 3. Fase 3: PWA y Compartir
 - **Estado:** código listo en rama `fase-3-pwa` (incluye la cola sin conexión), probado en navegador de PC con datos simulados. Sin publicar. Falta probar instalación y Compartir en el teléfono, después de probar la Fase 2.
 - **Qué y por qué:** manifest, service worker, iconos, `share_target`.

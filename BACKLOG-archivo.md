@@ -10,6 +10,14 @@
 - Sin confirmar en real: resolución de link corto (el registro solo muestra la
   URL final) y `doPost` (la aplicación web aún no se publica).
 
+### 2. Fase 2: frontend básico — cerrado 2026-11-29 (rama `fase-2-frontend`)
+- Aplicación web implementada con el `Code.gs` de `fase-5-pulido`.
+- Prueba real en el celular (captura y confirmación del usuario): la app
+  publicada muestra 6 links de la hoja y al repetir uno responde "Ya lo tenías".
+  Con esto quedan confirmados en real `doPost` y el duplicado por la app.
+- Una publicación de Instagram salió con título, resumen, cuenta y categoría.
+- No probados en real: cambiar estado, editar y borrar.
+
 ### Observación abierta
 - Los 2 Reels de Instagram no dieron texto. Causa sin confirmar. Si se repite,
   evaluar "nota manual y volver a resumir" (Fase 5).
