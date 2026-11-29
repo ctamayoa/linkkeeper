@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0f1115">
+  <meta name="color-scheme" content="dark">
+  <title>LinkKeeper</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="barra">
+    <div class="fila">
+      <h1>LinkKeeper</h1>
+      <button type="button" id="btn-actualizar" class="boton suave">Actualizar</button>
+      <button type="button" id="btn-ajustes" class="boton suave">Ajustes</button>
+    </div>
+    <input type="search" id="buscar" placeholder="Buscar por tema, etiqueta o cuenta" aria-label="Buscar" autocomplete="off">
+    <div class="filtros">
+      <select id="filtro-estado" aria-label="Filtrar por estado">
+        <option value="pendiente" selected>Pendientes</option>
+        <option value="probado">Probados</option>
+        <option value="descartado">Descartados</option>
+        <option value="">Todos</option>
+      </select>
+      <select id="filtro-categoria" aria-label="Filtrar por categoría">
+        <option value="">Categorías</option>
+      </select>
+      <select id="filtro-plataforma" aria-label="Filtrar por red social">
+        <option value="">Redes</option>
+        <option value="tiktok">TikTok</option>
+        <option value="instagram">Instagram</option>
+        <option value="otra">Otras</option>
+      </select>
+    </div>
+  </header>
+
+  <main>
+    <p id="aviso" class="aviso" role="status" aria-live="polite" hidden></p>
+    <p id="conteo" class="conteo"></p>
+    <ul id="lista" class="lista"></ul>
+  </main>
+
+  <button type="button" id="btn-pegar" class="boton principal flotante">Pegar link</button>
+
+  <dialog id="dlg-pegar">
+    <form id="form-pegar">
+      <h2>Pegar link</h2>
+      <label>Link del video
+        <input type="text" id="pegar-url" inputmode="url" autocomplete="off" required>
+      </label>
+      <div class="acciones">
+        <button type="submit" class="boton principal">Guardar</button>
+        <button type="button" class="boton" data-cerrar>Cancelar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-detalle">
+    <form id="form-detalle">
+      <h2>Editar</h2>
+      <p id="detalle-resumen" class="resumen"></p>
+      <label>Título
+        <input type="text" id="detalle-titulo" maxlength="200" required>
+      </label>
+      <label>Categoría
+        <select id="detalle-categoria"></select>
+      </label>
+      <label>Etiquetas (separadas por comas, máximo 5)
+        <input type="text" id="detalle-etiquetas" autocomplete="off">
+      </label>
+      <label>Notas
+        <textarea id="detalle-notas" rows="4" maxlength="5000"></textarea>
+      </label>
+      <p id="detalle-error" class="error" role="alert" hidden></p>
+      <div class="acciones">
+        <button type="submit" class="boton principal">Guardar cambios</button>
+        <button type="button" class="boton" data-cerrar>Cerrar</button>
+        <button type="button" id="btn-borrar" class="boton peligro">Borrar link</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-ajustes">
+    <form id="form-ajustes">
+      <h2>Ajustes</h2>
+      <label>Dirección de tu Google (termina en /exec)
+        <input type="url" id="ajuste-url" autocomplete="off" required>
+      </label>
+      <label>Tu clave de acceso
+        <input type="password" id="ajuste-token" autocomplete="off" required>
+      </label>
+      <p class="ayuda">Se guardan solo en este dispositivo.</p>
+      <p id="ajuste-error" class="error" role="alert" hidden></p>
+      <div class="acciones">
+        <button type="submit" class="boton principal">Guardar</button>
+        <button type="button" class="boton" data-cerrar>Cerrar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

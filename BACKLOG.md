@@ -7,7 +7,7 @@ Convención: un ítem = un trabajo con criterio de cierre. Al cerrarlo se mueve 
 ## Abiertos
 
 ### 2. Fase 2: frontend básico
-- **Estado:** pendiente
+- **Estado:** código listo (rama `fase-2-frontend`), probado en navegador a 375 px con datos simulados. Falta publicar el backend como aplicación web y las pantallas, y probar en el celular. Incluye ya "Pegar link" y "Borrar".
 - **Qué y por qué:** lista, búsqueda, filtros, cambio de estado, ajustes. Brief sección 11.
 - **Criterio de cierre:** funciona en el móvil con datos reales.
 

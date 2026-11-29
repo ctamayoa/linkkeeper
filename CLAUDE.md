@@ -3,7 +3,8 @@
 App personal (PWA + Google Apps Script + Google Sheets) para guardar, resumir y
 ordenar links de TikTok e Instagram. Proyecto nuevo. Stack: HTML, CSS y
 JavaScript plano; backend en Apps Script; IA `claude-haiku-5-5`.
-Tests: `node --test tests/backend.test.js`. Arranque local: `<<completar>>`.
+Tests: `node --test tests/*.test.js`. Arranque local: configuración `linkkeeper`
+de `.claude/launch.json` (`http://localhost:8123`).
 **Especificación:** `brief-linkkeeper.md` (alcance, endpoints, seguridad, fases y
 pruebas mínimas). Léelo por sección. Detalle de ítems: `BACKLOG.md` (buscar con
 grep, no leer entero).
