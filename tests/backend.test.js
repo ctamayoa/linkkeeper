@@ -211,6 +211,15 @@ test('texto que parece fórmula se escribe como texto', () => {
   }
 });
 
+test('sin oEmbed, el autor de TikTok sale del link', () => {
+  const html = '<meta property="og:description" content="Un texto suficientemente largo para resumir">';
+  const { post } = entorno((url) => {
+    if (url.includes('anthropic')) return iaOk();
+    return url.includes('oembed') ? respuesta(400) : respuesta(200, html);
+  });
+  assert.equal(post({ action: 'add', url: VIDEO }).row.autor, 'creador');
+});
+
 test('update y delete', () => {
   const { post } = entorno(redNormal());
   const { id } = post({ action: 'add', url: VIDEO }).row;

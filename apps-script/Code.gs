@@ -181,6 +181,9 @@ function agregar_(datos) {
 /** Obtiene metadatos y resumen. Devuelve solo las columnas que cambian. */
 function procesar_(url, plataforma) {
   var meta = obtenerMetadatos_(url, plataforma);
+  // Si TikTok no entrega el autor, la cuenta viene en el propio link.
+  var cuenta = plataforma === 'tiktok' && url.match(/\/@([\w.]+)\//);
+  if (!meta.autor && cuenta) meta.autor = cuenta[1];
   var texto = meta.descripcion || meta.titulo;
   var pobre = textoUtil_(texto).length < MIN_TEXTO_UTIL;
   var cambios = { autor: meta.autor, info_pobre: pobre };
