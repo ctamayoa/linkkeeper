@@ -7,7 +7,7 @@ Convención: un ítem = un trabajo con criterio de cierre. Al cerrarlo se mueve 
 ## Abiertos
 
 ### 1. Fase 1: backend
-- **Estado:** código y pruebas locales listos (rama `fase-1-backend`); falta la prueba real en Apps Script. Por decidir: Claude o DeepSeek.
+- **Estado:** código y pruebas locales listos (rama `fase-1-backend`); falta la prueba real en Apps Script. Se usa Claude (decidido 2026-11-29, DeepSeek descartado por precio).
 - **Qué y por qué:** `apps-script/Code.gs` con `add`, `list`, `update`, `delete`, `config` (y `setup()`). Brief secciones 7-10 y 12.
 - **Criterio de cierre:** 5 links reales (3 TikTok, 2 Instagram) dejan fila con título, resumen y categoría, o "Sin procesar" sin romper nada.
 
