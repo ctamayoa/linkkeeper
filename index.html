@@ -95,11 +95,28 @@
         <input type="password" id="ajuste-token" autocomplete="off" required>
       </label>
       <p class="ayuda">Se guardan solo en este dispositivo.</p>
+      <button type="button" id="btn-importar" class="boton">Importar de WhatsApp</button>
       <p id="ajuste-error" class="error" role="alert" hidden></p>
       <div class="acciones">
         <button type="submit" class="boton principal">Guardar</button>
         <button type="button" class="boton" data-cerrar>Cerrar</button>
       </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-importar">
+    <h2>Importar de WhatsApp</h2>
+    <p class="ayuda">En WhatsApp abre tu chat, toca ⋮, Más, Exportar chat y Sin archivos. Guarda el archivo en tu teléfono y elígelo aquí.</p>
+    <p class="ayuda">El archivo no se sube: solo se envían los links de TikTok e Instagram. Deja esta ventana abierta mientras importa.</p>
+    <label>Archivo del chat (.txt)
+      <input type="file" id="importar-archivo" accept=".txt,text/plain">
+    </label>
+    <progress id="importar-barra" aria-label="Avance de la importación" hidden></progress>
+    <p id="importar-estado" role="status" aria-live="polite"></p>
+    <form method="dialog" class="acciones">
+      <button type="button" id="btn-importar-seguir" class="boton principal" hidden>Empezar</button>
+      <button type="button" id="btn-importar-pausar" class="boton" hidden>Pausar</button>
+      <button type="submit" class="boton">Cerrar</button>
     </form>
   </dialog>
 

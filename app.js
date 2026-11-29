@@ -4,6 +4,9 @@
 const CLAVE_URL = 'linkkeeper.url';
 const CLAVE_TOKEN = 'linkkeeper.token';
 const CLAVE_COLA = 'linkkeeper.cola';
+const CLAVE_IMPORTAR = 'linkkeeper.importar';
+const CLAVE_CUENTA = 'linkkeeper.importar.cuenta';
+const MAX_ARCHIVO = 20 * 1024 * 1024;
 const NOMBRES_RED = { tiktok: 'TikTok', instagram: 'Instagram', otra: 'Otra' };
 const TIEMPO_MAXIMO_MS = 90000;
 
@@ -45,9 +48,9 @@ function linkCompartido(consulta) {
 }
 
 /* Cola de links por enviar: se guarda antes de enviar para no perder ninguno. */
-function leerCola(almacen) {
+function leerCola(almacen, clave = CLAVE_COLA) {
   try {
-    const cola = JSON.parse(almacen.getItem(CLAVE_COLA) || '[]');
+    const cola = JSON.parse(almacen.getItem(clave) || '[]');
     return Array.isArray(cola) ? cola.filter((u) => typeof u === 'string' && u) : [];
   } catch (err) {
     return [];
@@ -59,29 +62,111 @@ function encolar(almacen, url) {
   if (!cola.includes(url)) almacen.setItem(CLAVE_COLA, JSON.stringify([...cola, url]));
 }
 
-function desencolar(almacen, url) {
-  almacen.setItem(CLAVE_COLA, JSON.stringify(leerCola(almacen).filter((u) => u !== url)));
+function desencolar(almacen, url, clave = CLAVE_COLA) {
+  almacen.setItem(clave, JSON.stringify(leerCola(almacen, clave).filter((u) => u !== url)));
 }
 
 /**
  * Envía los links en orden. Si uno falla se detiene y los conserva; solo se
  * descarta el que el backend declara inválido. Devuelve el error que la detuvo.
  */
-async function vaciarCola(almacen, enviar, alResultado) {
-  let url = leerCola(almacen)[0];
+async function vaciarCola(almacen, enviar, alResultado, clave = CLAVE_COLA) {
+  let url = leerCola(almacen, clave)[0];
   while (url) {
     try {
       const r = await enviar(url);
-      desencolar(almacen, url);
+      desencolar(almacen, url, clave);
       alResultado(r, '');
     } catch (err) {
       if (err.message !== 'invalid_url') return err.message;
-      desencolar(almacen, url);
+      desencolar(almacen, url, clave);
       alResultado(null, err.message);
     }
-    url = leerCola(almacen)[0];
+    url = leerCola(almacen, clave)[0];
   }
   return '';
+}
+
+/* Importador del chat de WhatsApp. */
+
+/** Identifica un link sin la consulta, para no repetirlo. '' si no es de estas redes. */
+function claveLink(url) {
+  let u;
+  try {
+    u = new URL(url);
+  } catch (err) {
+    return '';
+  }
+  const host = u.hostname.replace(/^(www|m)\./, '');
+  const ruta = u.pathname.replace(/\/+$/, '');
+  const esRed = /(^|\.)(tiktok\.com|instagram\.com)$/.test(host) || host === 'instagr.am';
+  return esRed && ruta ? host + ruta : '';
+}
+
+/** Todos los links de TikTok e Instagram de un chat, sin repetidos y en su orden. */
+function linksDelChat(texto) {
+  const unicos = new Map();
+  const hallados = String(texto || '').match(/https?:\/\/[^\s<>"'`​-‏‪-‮]+/gi) || [];
+  for (const hallado of hallados) {
+    // Se quita la puntuación pegada. El guion bajo se respeta: es parte de algunos links.
+    const url = hallado.replace(/[.,;:!?)\]}*~]+$/, '');
+    const clave = claveLink(url);
+    if (clave && !unicos.has(clave)) unicos.set(clave, url);
+  }
+  return [...unicos.values()];
+}
+
+/** Deja guardados los links que faltan. Solo se guardan los links, nunca el chat. */
+function prepararImportacion(almacen, links, filas) {
+  const tengo = new Set(filas.map((f) => claveLink(f.url)).filter(Boolean));
+  const faltan = links.filter((u) => !tengo.has(claveLink(u)));
+  almacen.setItem(CLAVE_IMPORTAR, JSON.stringify(faltan));
+  almacen.setItem(CLAVE_CUENTA, JSON.stringify({
+    total: faltan.length, nuevos: 0, repetidos: 0, sinProcesar: 0, invalidos: 0,
+  }));
+  return { encontrados: links.length, yaGuardados: links.length - faltan.length, faltan: faltan.length };
+}
+
+function leerImportacion(almacen) {
+  const pendientes = leerCola(almacen, CLAVE_IMPORTAR).length;
+  let cuenta = {};
+  try {
+    cuenta = JSON.parse(almacen.getItem(CLAVE_CUENTA) || '{}') || {};
+  } catch (err) {
+    cuenta = {};
+  }
+  const n = (v) => (Number.isFinite(v) ? v : 0);
+  return {
+    pendientes,
+    total: Math.max(n(cuenta.total), pendientes),
+    nuevos: n(cuenta.nuevos),
+    repetidos: n(cuenta.repetidos),
+    sinProcesar: n(cuenta.sinProcesar),
+    invalidos: n(cuenta.invalidos),
+  };
+}
+
+/** Envía lo pendiente de uno en uno. Si se corta, lo que falta queda guardado. */
+function importar(almacen, enviar, alAvance) {
+  return vaciarCola(almacen, enviar, (r) => {
+    const { pendientes, ...cuenta } = leerImportacion(almacen);
+    if (!r) cuenta.invalidos += 1;
+    else if (r.duplicate) cuenta.repetidos += 1;
+    else {
+      cuenta.nuevos += 1;
+      if (r.row.titulo === 'Sin procesar') cuenta.sinProcesar += 1;
+    }
+    almacen.setItem(CLAVE_CUENTA, JSON.stringify(cuenta));
+    alAvance(r, leerImportacion(almacen));
+  }, CLAVE_IMPORTAR);
+}
+
+function textoAvance(e) {
+  const partes = [`${e.total - e.pendientes} de ${e.total}`, `nuevos: ${e.nuevos}`];
+  if (e.repetidos) partes.push(`repetidos: ${e.repetidos}`);
+  if (e.sinProcesar) partes.push(`sin resumen: ${e.sinProcesar}`);
+  if (e.invalidos) partes.push(`no válidos: ${e.invalidos}`);
+  return partes.join(' · ');
 }
 
 function sinTildes(texto) {
@@ -114,6 +199,8 @@ function iniciar() {
   let idAbierto = '';
   let idNuevo = '';
   let guardando = false;
+  let importando = false;
+  let pausar = false;
 
   function ajustes() {
     return { url: localStorage.getItem(CLAVE_URL) || '', token: localStorage.getItem(CLAVE_TOKEN) || '' };
@@ -323,6 +410,74 @@ function iniciar() {
     $('dlg-pegar').showModal();
   }
 
+  function pintarImportacion(mensaje) {
+    const e = leerImportacion(localStorage);
+    $('importar-barra').hidden = !e.total;
+    $('importar-barra').max = e.total || 1;
+    $('importar-barra').value = e.total - e.pendientes;
+    if (mensaje !== undefined) $('importar-estado').textContent = mensaje;
+    $('btn-importar-seguir').hidden = importando || !e.pendientes;
+    $('btn-importar-seguir').textContent = e.pendientes < e.total ? 'Continuar' : 'Empezar';
+    $('btn-importar-pausar').hidden = !importando;
+    $('importar-archivo').disabled = importando;
+  }
+
+  function abrirImportar() {
+    $('dlg-ajustes').close();
+    $('importar-archivo').value = '';
+    const e = leerImportacion(localStorage);
+    let mensaje;
+    if (!importando) mensaje = e.pendientes ? `Falta terminar: ${textoAvance(e)}` : '';
+    pintarImportacion(mensaje);
+    $('dlg-importar').showModal();
+  }
+
+  async function elegirArchivo() {
+    const archivo = $('importar-archivo').files[0];
+    if (!archivo || importando) return;
+    if (archivo.size > MAX_ARCHIVO) {
+      pintarImportacion('El archivo es demasiado grande. Exporta el chat sin archivos.');
+      return;
+    }
+    let links;
+    try {
+      links = linksDelChat(await archivo.text());
+    } catch (err) {
+      console.error(err);
+      pintarImportacion('No se pudo leer el archivo. Intenta elegirlo otra vez.');
+      return;
+    }
+    if (!links.length) {
+      pintarImportacion('No encontré links de TikTok ni de Instagram. Revisa que sea el archivo .txt del chat.');
+      return;
+    }
+    const r = prepararImportacion(localStorage, links, filas);
+    pintarImportacion(`Links encontrados: ${r.encontrados}. Ya guardados: ${r.yaGuardados}. Por importar: ${r.faltan}.`);
+  }
+
+  async function seguirImportacion() {
+    pausar = false;
+    // Si se pausó hace un momento, el envío en curso sigue vivo y continúa solo.
+    if (importando) return;
+    importando = true;
+    pintarImportacion(`Importando… ${textoAvance(leerImportacion(localStorage))}`);
+    const error = await importar(localStorage, async (url) => {
+      if (pausar) throw new Error('pausa');
+      return llamar('add', { url });
+    }, (r, e) => {
+      if (r) {
+        reemplazar(r.row);
+        pintar();
+      }
+      pintarImportacion(`Importando… ${textoAvance(e)}`);
+    });
+    importando = false;
+    const resumen = textoAvance(leerImportacion(localStorage));
+    if (!error) pintarImportacion(`Importación terminada: ${resumen}`);
+    else if (error === 'pausa') pintarImportacion(`En pausa: ${resumen}`);
+    else pintarImportacion(`${mensajeDeError(error)} Lo que falta quedó guardado. ${resumen}`);
+  }
+
   function abrirDetalle(id) {
     const f = filas.find((x) => x.id === id);
     if (!f) return;
@@ -405,6 +560,12 @@ function iniciar() {
   window.addEventListener('online', enviarPendientes);
   $('btn-ajustes').addEventListener('click', abrirAjustes);
   $('btn-pegar').addEventListener('click', pegar);
+  $('btn-importar').addEventListener('click', abrirImportar);
+  $('importar-archivo').addEventListener('change', elegirArchivo);
+  $('btn-importar-seguir').addEventListener('click', seguirImportacion);
+  $('btn-importar-pausar').addEventListener('click', () => { pausar = true; });
+  // Cerrar la ventana (también con el botón Atrás) pausa la importación.
+  $('dlg-importar').addEventListener('close', () => { pausar = true; });
   $('form-ajustes').addEventListener('submit', guardarAjustes);
   $('form-detalle').addEventListener('submit', guardarDetalle);
   $('form-pegar').addEventListener('submit', (evento) => {
@@ -437,5 +598,6 @@ if (typeof module !== 'undefined') {
   module.exports = {
     mensajeDeError, urlBackendValida, linkSeguro, extraerLink, filtrar,
     linkCompartido, leerCola, encolar, desencolar, vaciarCola,
+    linksDelChat, prepararImportacion, leerImportacion, importar, textoAvance,
   };
 }

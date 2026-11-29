@@ -17,7 +17,7 @@ Convención: un ítem = un trabajo con criterio de cierre. Al cerrarlo se mueve 
 - **Criterio de cierre:** instalada en Chrome Android, aparece en Compartir de TikTok e Instagram y guarda el link.
 
 ### 4. Fase 4: importador de WhatsApp
-- **Estado:** pendiente
+- **Estado:** código listo en rama `fase-4-importador`, probado en navegador de PC con 50 links inventados y backend simulado (corte, pausa y continuación). Sin publicar. Falta probar con un chat exportado real.
 - **Qué y por qué:** subir el `.txt`, progreso y reanudación.
 - **Criterio de cierre:** 50 links procesados sin duplicados.
 
