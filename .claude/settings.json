@@ -1,0 +1,39 @@
+{
+  "permissions": {
+    "ask": [
+      "Bash(git push*)",
+      "Bash(git commit*)",
+      "Bash(npm install*)"
+    ],
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(*.p12)",
+      "Read(*.pem)",
+      "Read(*.key)",
+      "Edit(.env)",
+      "Edit(.env.*)",
+      "Bash(rm -rf*)",
+      "Bash(git push --force*)",
+      "Agent(caveman:cavecrew-builder)",
+      "Agent(caveman:cavecrew-investigator)",
+      "Agent(caveman:cavecrew-reviewer)"
+    ]
+  },
+  "enabledPlugins": {
+    "superpowers@claude-plugins-official": false
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "echo '{\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"additionalContext\":\"Contexto cargado: CLAUDE.md, BACKLOG.md y memoria. Confirma esto al usuario en un mensaje corto al arrancar. Caveman activo; usa graphify antes de explorar.\"}}'"
+          }
+        ]
+      }
+    ]
+  }
+}

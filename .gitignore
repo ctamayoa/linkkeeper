@@ -1,0 +1,12 @@
+.env
+.env.*
+*.pem
+*.key
+*.p12
+.claude/settings.local.json
+graphify-out/
+node_modules/
+__pycache__/
+# Export de WhatsApp (chat personal)
+*.txt
+*.zip
