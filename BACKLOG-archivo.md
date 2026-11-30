@@ -16,7 +16,9 @@
   publicada muestra 6 links de la hoja y al repetir uno responde "Ya lo tenías".
   Con esto quedan confirmados en real `doPost` y el duplicado por la app.
 - Una publicación de Instagram salió con título, resumen, cuenta y categoría.
-- No probados en real: cambiar estado, editar y borrar.
+- No probados en real al cerrar: cambiar estado, editar y borrar.
+- 2026-11-29: el usuario confirmó que los botones de estado (Probado, Descartar)
+  funcionan en el celular. Editar y borrar siguen sin confirmar.
 
 ### Observación abierta
 - Los 2 Reels de Instagram no dieron texto. Causa sin confirmar. Si se repite,
