@@ -12,7 +12,7 @@ Convención: un ítem = un trabajo con criterio de cierre. Al cerrarlo se mueve 
 - **Criterio de cierre:** instalada en Chrome Android, aparece en Compartir de TikTok e Instagram y guarda el link.
 
 ### 4. Fase 4: importador de WhatsApp
-- **Estado:** código listo en rama `fase-4-importador`, probado en navegador de PC con 50 links inventados y backend simulado (corte, pausa y continuación). Publicado el 2026-11-29. Falta probar con un chat exportado real.
+- **Estado:** código listo en rama `fase-4-importador`, probado en navegador de PC con 50 links inventados y backend simulado (corte, pausa y continuación). Publicado el 2026-11-29. Falta probar con un chat exportado real: empezar con uno pequeño (cada link nuevo con texto gasta saldo), exportar sin archivos y guardar en Drive o Archivos; captura de "Links encontrados / Ya guardados / Por importar" antes de empezar; pausar y continuar; captura de "Importación terminada"; repetir el mismo archivo y ver "Por importar: 0".
 - **Qué y por qué:** subir el `.txt`, progreso y reanudación.
 - **Criterio de cierre:** 50 links procesados sin duplicados.
 
@@ -31,9 +31,20 @@ Convención: un ítem = un trabajo con criterio de cierre. Al cerrarlo se mueve 
 - **Propuesta:** un servidor propio que solo resume (recibe el link, saca el
   texto, devuelve el resumen y no guarda nada). Los links quedan en el celular
   de cada persona. Candidato: Cloudflare (servidor e IA, plan gratuito).
-- **Descartado:** plantilla de hoja para copiar (siguen los pasos); modo sin
-  resumen (no aporta); servidor que guarda los datos de todos con la clave de
-  Claude (lo paga el dueño y responde por datos ajenos).
+- **Lo que más frena hoy:** Apps Script y sacar una clave de Claude con saldo.
+- **Alternativas evaluadas, no elegidas para el regalo:**
+  - Plantilla de hoja para copiar: menos pasos, pero siguen la autorización de
+    Google, la implementación y probablemente una computadora. Serviría solo
+    para pocos amigos que quieran hacerlos.
+  - Modo sin resumen, todo en el celular: el usuario lo rechazó (queda como una
+    lista de links). Datos del video sin servidor: sin comprobar.
+  - Servidor propio que guarda los datos de todos, con la clave de Claude: lo
+    más cómodo, pero paga el dueño y necesita cuentas, datos separados por
+    persona, límites por persona, tope de gasto, protección contra abusos,
+    política de privacidad y borrado de datos. Si se retoma: empezar con pocos
+    invitados y calcular el costo con el gasto real de la consola de Anthropic.
+- **Antes de invertir más:** usar la versión personal un par de semanas, ver
+  cuántas veces el resumen resulta útil y revisar el gasto en la consola.
 - **Opciones de IA gratis (búsqueda rápida del 2026-11-29, en parte sitios de
   terceros; confirmar en las páginas oficiales antes de construir):**
   - Cloudflare Workers AI: 10.000 neuronas al día compartidas entre modelos;
@@ -59,6 +70,21 @@ Convención: un ítem = un trabajo con criterio de cierre. Al cerrarlo se mueve 
   construye la app.
 - **Criterio de cierre:** una persona ajena instala la app, sin configurar nada,
   comparte un link y recibe el resumen, sin costo para ella ni para el dueño.
+
+### 7. Reintento automático del resumen (propuesta sin aprobar)
+- **Estado:** propuesto el 2026-11-29; no construir sin el OK del usuario. Un
+  Reel quedó "Sin procesar" y salió al reintentar a mano. Causa sin confirmar.
+- **Qué y por qué:** si Instagram falla seguido al primer intento, que la app
+  reintente sola.
+- **Criterio de cierre:** decidir con más casos reales; si se hace, un Reel que
+  falle la primera vez sale resumido sin tocar nada.
+
+### 8. Probar editar y borrar en el celular
+- **Estado:** pendiente. Los botones de estado ya están confirmados; editar y
+  borrar, no.
+- **Qué y por qué:** tocar el texto de una ficha, cambiar título, categoría,
+  etiquetas o notas; borrar una ficha de prueba (pide confirmación).
+- **Criterio de cierre:** el cambio y el borrado se ven en la app y en la hoja.
 
 ## Índice de fallos (actualizar al cerrar cada incidente)
 | Fecha | Síntoma | Causa confirmada | Ítem/commit |
