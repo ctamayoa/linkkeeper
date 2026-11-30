@@ -86,6 +86,21 @@ Convención: un ítem = un trabajo con criterio de cierre. Al cerrarlo se mueve 
   etiquetas o notas; borrar una ficha de prueba (pide confirmación).
 - **Criterio de cierre:** el cambio y el borrado se ven en la app y en la hoja.
 
+### 9. Calificación con estrellas y ranking (idea)
+- **Estado:** anotada el 2026-11-29. Sin código; no construir sin orden del
+  usuario. Sugerencia: terminar antes la prueba de WhatsApp (ítem 4).
+- **Qué y por qué:** ordenar los links de mejor a peor.
+- **Propuesta:** 1 a 5 estrellas puestas por el usuario, desde la ficha, con un
+  toque (tocar la misma estrella la borra). Se puede calificar cualquier ficha.
+  Orden a elegir: "Más recientes" (actual) o "Mejor calificados"; sin estrellas
+  al final y en empate primero la más nueva. Combina con los filtros. La IA no
+  califica: solo lee el título o la descripción. El estado no cambia.
+- **Técnico:** columna nueva en la hoja; `update` en `Code.gs` acepta solo un
+  entero de 0 a 5; revisar cómo se agrega la columna a una hoja ya creada;
+  pegar `Code.gs` y crear una nueva versión de la implementación.
+- **Criterio de cierre:** en el celular se califica, la hoja guarda el valor y
+  "Mejor calificados" ordena bien.
+
 ## Índice de fallos (actualizar al cerrar cada incidente)
 | Fecha | Síntoma | Causa confirmada | Ítem/commit |
 |---|---|---|---|
