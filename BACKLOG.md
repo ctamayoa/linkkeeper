@@ -116,8 +116,14 @@ Convención: un ítem = un trabajo con criterio de cierre. Al cerrarlo se mueve 
 - **Opciones:** (a) "Resumir con mi nota": el usuario escribe o pega de qué
   trata y la IA resume eso (sirve para cualquier red); (b) avisar al guardar
   que esa red no se puede resumir sola; (c) reintento automático (ítem 7).
-- **Criterio de cierre:** decidir con el usuario; un link sin texto se puede
-  resumir desde la app sin ir a la hoja.
+- **Decisión 2026-12-05:** el usuario eligió (a). Hecho en rama
+  `item-10-nota`: en la ficha "Sin procesar", botón "Resumir con mis notas";
+  `reprocess` acepta `nota` (texto, máx. 5000), no pide la página, guarda la
+  nota aunque la IA falle y la envía a la IA como dato. 36 pruebas en Node y
+  navegador con datos simulados. Falta publicar (Code.gs nueva versión + Pages)
+  y probar en el celular.
+- **Criterio de cierre:** un link sin texto se puede resumir desde la app sin
+  ir a la hoja (confirmado en el celular).
 
 ## Índice de fallos (actualizar al cerrar cada incidente)
 | Fecha | Síntoma | Causa confirmada | Ítem/commit |

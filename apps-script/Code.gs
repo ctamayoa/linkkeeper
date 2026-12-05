@@ -30,6 +30,7 @@ var MAX_URL = 2000;
 var MAX_TOKEN_MINIMO = 24;
 var MAX_REDIRECCIONES = 5;
 var MIN_TEXTO_UTIL = 20;
+var MAX_NOTA = 5000;
 
 var PROMPT_SISTEMA =
   'Recibes el título o descripción de un video corto sobre IA y herramientas ' +
@@ -180,8 +181,11 @@ function agregar_(datos) {
 }
 
 /** Obtiene metadatos y resumen. Devuelve solo las columnas que cambian. */
-function procesar_(url, plataforma) {
-  var meta = obtenerMetadatos_(url, plataforma);
+function procesar_(url, plataforma, nota) {
+  // Con nota del usuario no se pide la página: se resume lo que él escribió.
+  var meta = nota
+    ? { titulo: '', descripcion: nota, autor: '' }
+    : obtenerMetadatos_(url, plataforma);
   // Si TikTok no entrega el autor, la cuenta viene en el propio link.
   var cuenta = plataforma === 'tiktok' && url.match(/\/@([\w.]+)\//);
   if (!meta.autor && cuenta) meta.autor = cuenta[1];
@@ -208,6 +212,9 @@ function procesar_(url, plataforma) {
  */
 function reprocesar_(datos) {
   if (typeof datos.id !== 'string' || !datos.id) return { ok: false, error: 'bad_request' };
+  if (datos.nota !== undefined && typeof datos.nota !== 'string') return { ok: false, error: 'bad_request' };
+  // Nota opcional del usuario: de qué trata el video, cuando la página no da texto.
+  var nota = recortar_(datos.nota, MAX_NOTA);
   var fila = leerFilas_().filter(function (f) { return f.id === datos.id; })[0];
   if (!fila) return { ok: false, error: 'not_found' };
   if (fila.titulo !== TITULO_SIN_PROCESAR) return { ok: true, resumido: false, row: fila };
@@ -215,13 +222,15 @@ function reprocesar_(datos) {
   // La hoja se puede editar a mano: el link se vuelve a revisar antes de pedirlo.
   var parte = analizarUrl_(fila.url);
   if (!parte) return { ok: false, error: 'invalid_url' };
-  var cambios = procesar_(armarUrl_(parte), plataformaDe_(parte.host));
+  var cambios = procesar_(armarUrl_(parte), plataformaDe_(parte.host), nota);
 
   var resultado = conBloqueo_(function () {
     // Se lee de nuevo: pudo cambiar mientras se esperaba a la IA.
     var actual = leerFilas_().filter(function (f) { return f.id === datos.id; })[0];
     if (!actual) return null;
     var aplicar = {};
+    // La nota queda guardada aunque la IA falle, para no perder lo escrito.
+    if (nota) aplicar.notas = nota;
     if (cambios.autor && !actual.autor) aplicar.autor = cambios.autor;
     var resumido = Boolean(cambios.titulo) && actual.titulo === TITULO_SIN_PROCESAR;
     if (resumido) {

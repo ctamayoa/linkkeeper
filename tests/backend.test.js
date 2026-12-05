@@ -264,6 +264,35 @@ test('reprocess: resume una fila Sin procesar sin pisar lo puesto a mano', () =>
   assert.equal(pedidos.length, antes);
 });
 
+test('reprocess con nota: resume lo escrito sin pedir la página', () => {
+  let iaCaida = true;
+  const { post, pedidos } = entorno((url) => {
+    if (url.startsWith('https://api.anthropic.com')) return iaCaida ? respuesta(500) : iaOk();
+    return respuesta(500);
+  });
+  const { id } = post({ action: 'add', url: 'https://www.facebook.com/share/r/abc' }).row;
+  const nota = '=HYPERLINK("x") Enseña a crear agentes con Claude para automatizar tareas';
+
+  // La IA falla: la nota no se pierde.
+  const falla = post({ action: 'reprocess', id, nota });
+  assert.equal(falla.resumido, false);
+  assert.equal(falla.row.notas, nota);
+  assert.equal(falla.row.titulo, 'Sin procesar');
+
+  iaCaida = false;
+  const paginas = pedidos.filter((p) => !p.url.startsWith('https://api.anthropic.com')).length;
+  const r = post({ action: 'reprocess', id, nota });
+  assert.equal(r.resumido, true);
+  assert.equal(r.row.titulo, 'Agentes con Claude');
+  assert.equal(r.row.info_pobre, false);
+  // No se volvió a pedir la página: solo se llamó a la IA, con la nota como dato.
+  assert.equal(pedidos.filter((p) => !p.url.startsWith('https://api.anthropic.com')).length, paginas);
+  const ultimo = JSON.parse(pedidos[pedidos.length - 1].opciones.payload);
+  assert.equal(JSON.parse(ultimo.messages[0].content).video.descripcion, nota);
+
+  assert.equal(post({ action: 'reprocess', id, nota: 5 }).error, 'bad_request');
+});
+
 test('reprocess: id desconocido o link manipulado en la hoja', () => {
   const { post, pedidos, hojas } = entorno(() => respuesta(500));
   assert.equal(post({ action: 'reprocess' }).error, 'bad_request');

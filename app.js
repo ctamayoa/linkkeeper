@@ -360,7 +360,7 @@ function iniciar() {
       reemplazar(r.row);
       if (r.resumido) avisar('Resumen listo.');
       else if (r.row.titulo !== 'Sin procesar') avisar('Ese link ya tenía título.');
-      else avisar('Todavía no se pudo resumir. Prueba más tarde o tócalo para ponerle un título.', true);
+      else avisar('Todavía no se pudo resumir. Tócalo y escribe en Notas de qué trata para resumirlo con tus palabras.', true);
       pintar();
     } catch (err) {
       origen.disabled = false;
@@ -510,6 +510,7 @@ function iniciar() {
     $('detalle-titulo').value = f.titulo;
     $('detalle-etiquetas').value = f.etiquetas;
     $('detalle-notas').value = f.notas;
+    $('detalle-nota-ia').hidden = f.titulo !== 'Sin procesar';
     $('detalle-error').hidden = true;
     $('dlg-detalle').showModal();
   }
@@ -547,6 +548,39 @@ function iniciar() {
     // La categoría solo se envía si cambió: una antigua puede ya no estar en la lista.
     if (!f || $('detalle-categoria').value !== f.categoria) datos.categoria = $('detalle-categoria').value;
     enviarDetalle('update', datos);
+  }
+
+  /** Resume con lo que el usuario escribió en Notas, para links sin texto. */
+  async function resumirConNota() {
+    const nota = $('detalle-notas').value.trim();
+    if (!nota) {
+      errorEn('detalle-error', 'Primero escribe en Notas de qué trata el video.');
+      return;
+    }
+    const botones = $('dlg-detalle').querySelectorAll('button');
+    botones.forEach((b) => { b.disabled = true; });
+    $('detalle-error').hidden = true;
+    avisar('Resumiendo… puede tardar unos segundos.');
+    try {
+      const r = await llamar('reprocess', { id: idAbierto, nota });
+      reemplazar(r.row);
+      pintar();
+      if (r.resumido) {
+        $('dlg-detalle').close();
+        avisar('Resumen listo.');
+      } else if (r.row.titulo !== 'Sin procesar') {
+        $('dlg-detalle').close();
+        avisar('Ese link ya tenía título.');
+      } else {
+        avisar('');
+        errorEn('detalle-error', 'Tu nota quedó guardada, pero no se pudo resumir. Prueba otra vez en un momento.');
+      }
+    } catch (err) {
+      avisar('');
+      errorEn('detalle-error', mensajeDeError(err.message));
+    } finally {
+      botones.forEach((b) => { b.disabled = false; });
+    }
   }
 
   function abrirAjustes() {
@@ -589,6 +623,7 @@ function iniciar() {
   $('dlg-importar').addEventListener('close', () => { pausar = true; });
   $('form-ajustes').addEventListener('submit', guardarAjustes);
   $('form-detalle').addEventListener('submit', guardarDetalle);
+  $('btn-resumir-nota').addEventListener('click', resumirConNota);
   $('form-pegar').addEventListener('submit', (evento) => {
     evento.preventDefault();
     $('dlg-pegar').close();
