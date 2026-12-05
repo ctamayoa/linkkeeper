@@ -6,6 +6,10 @@ const CLAVE_TOKEN = 'linkkeeper.token';
 const CLAVE_COLA = 'linkkeeper.cola';
 const CLAVE_IMPORTAR = 'linkkeeper.importar';
 const CLAVE_CUENTA = 'linkkeeper.importar.cuenta';
+const CLAVE_REINTENTOS = 'linkkeeper.reintentos';
+const MAX_REINTENTOS = 6;
+const MAX_REINTENTOS_POR_VEZ = 5;
+const ESPERA_REINTENTO = 10 * 60 * 1000;
 const MAX_ARCHIVO = 20 * 1024 * 1024;
 const NOMBRES_RED = { tiktok: 'TikTok', instagram: 'Instagram', otra: 'Otra' };
 const TIEMPO_MAXIMO_MS = 90000;
@@ -162,6 +166,46 @@ function importar(almacen, enviar, alAvance) {
   }, CLAVE_IMPORTAR);
 }
 
+/*
+ * Reintento automático: Instagram a veces manda a iniciar sesión al servidor y
+ * el link queda "Sin procesar". Al cargar la lista se reintentan solos, con
+ * espera entre intentos y un máximo por link. Facebook siempre pide sesión,
+ * así que no se reintenta.
+ */
+function leerReintentos(almacen) {
+  try {
+    const r = JSON.parse(almacen.getItem(CLAVE_REINTENTOS) || '{}');
+    return r && typeof r === 'object' ? r : {};
+  } catch (err) {
+    return {};
+  }
+}
+
+/** Devuelve los id a reintentar ahora (los más nuevos primero). */
+function elegirReintentos(filas, almacen, ahora) {
+  const candidatas = filas.filter((f) => f.titulo === 'Sin procesar' &&
+    (f.plataforma === 'instagram' || f.plataforma === 'tiktok'));
+  const previo = leerReintentos(almacen);
+  // Se olvidan los links que ya se resumieron o se borraron.
+  const registro = {};
+  candidatas.forEach((f) => { if (previo[f.id]) registro[f.id] = previo[f.id]; });
+  almacen.setItem(CLAVE_REINTENTOS, JSON.stringify(registro));
+  return candidatas
+    .filter((f) => {
+      const r = registro[f.id];
+      return !r || (r.n < MAX_REINTENTOS && ahora - r.t >= ESPERA_REINTENTO);
+    })
+    .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)))
+    .slice(0, MAX_REINTENTOS_POR_VEZ)
+    .map((f) => f.id);
+}
+
+function anotarReintento(almacen, id, ahora) {
+  const registro = leerReintentos(almacen);
+  registro[id] = { n: ((registro[id] && registro[id].n) || 0) + 1, t: ahora };
+  almacen.setItem(CLAVE_REINTENTOS, JSON.stringify(registro));
+}
+
 function textoAvance(e) {
   const partes = [`${e.total - e.pendientes} de ${e.total}`, `nuevos: ${e.nuevos}`];
   if (e.repetidos) partes.push(`repetidos: ${e.repetidos}`);
@@ -203,6 +247,7 @@ function iniciar() {
   let guardando = false;
   let importando = false;
   let pausar = false;
+  let reintentando = false;
 
   function ajustes() {
     return { url: localStorage.getItem(CLAVE_URL) || '', token: localStorage.getItem(CLAVE_TOKEN) || '' };
@@ -414,6 +459,39 @@ function iniciar() {
     const habiaPendientes = leerCola(localStorage).length > 0;
     await enviarPendientes();
     await cargar(habiaPendientes);
+    reintentarSolos();
+  }
+
+  /** En segundo plano: reintenta los "Sin procesar" sin que el usuario toque nada. */
+  async function reintentarSolos() {
+    if (reintentando || !cargado) return;
+    reintentando = true;
+    let resumidos = 0;
+    try {
+      for (const id of elegirReintentos(filas, localStorage, Date.now())) {
+        anotarReintento(localStorage, id, Date.now());
+        let r;
+        try {
+          r = await llamar('reprocess', { id });
+        } catch (err) {
+          // Sin internet o servidor caído: se intenta en la próxima carga.
+          console.warn(err);
+          break;
+        }
+        if (r.resumido) {
+          reemplazar(r.row);
+          resumidos += 1;
+          pintar();
+        }
+      }
+    } finally {
+      reintentando = false;
+    }
+    if (resumidos) {
+      avisar(resumidos === 1
+        ? 'Se resumió solo 1 link que estaba sin procesar.'
+        : `Se resumieron solos ${resumidos} links que estaban sin procesar.`);
+    }
   }
 
   async function pegar() {
@@ -655,5 +733,6 @@ if (typeof module !== 'undefined') {
     mensajeDeError, urlBackendValida, linkSeguro, extraerLink, filtrar,
     linkCompartido, leerCola, encolar, desencolar, vaciarCola,
     linksDelChat, prepararImportacion, leerImportacion, importar, textoAvance,
+    elegirReintentos, anotarReintento,
   };
 }

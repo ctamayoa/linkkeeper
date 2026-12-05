@@ -71,9 +71,13 @@ Convención: un ítem = un trabajo con criterio de cierre. Al cerrarlo se mueve 
 - **Criterio de cierre:** una persona ajena instala la app, sin configurar nada,
   comparte un link y recibe el resumen, sin costo para ella ni para el dueño.
 
-### 7. Reintento automático del resumen (propuesta sin aprobar)
-- **Estado:** propuesto el 2026-11-29; no construir sin el OK del usuario. Un
-  Reel quedó "Sin procesar" y salió al reintentar a mano. Causa sin confirmar.
+### 7. Reintento automático del resumen
+- **Estado:** aprobado y hecho el 2026-12-05 en rama `item-10-nota`. Causa ya
+  confirmada (ítem 10): Instagram manda a iniciar sesión a ratos. Al abrir la
+  app o tocar Actualizar se reintentan solos los Instagram y TikTok "Sin
+  procesar": hasta 5 por vez, 10 min entre intentos, máximo 6 por link.
+  Facebook no se reintenta. 40 pruebas en Node y navegador con datos
+  simulados. No cambia `Code.gs`. Falta publicar y confirmar en el celular.
 - **Qué y por qué:** si Instagram falla seguido al primer intento, que la app
   reintente sola.
 - **Criterio de cierre:** decidir con más casos reales; si se hace, un Reel que
