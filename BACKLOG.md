@@ -101,6 +101,23 @@ Convención: un ítem = un trabajo con criterio de cierre. Al cerrarlo se mueve 
 - **Criterio de cierre:** en el celular se califica, la hoja guarda el valor y
   "Mejor calificados" ordena bien.
 
+### 10. Links que quedan "Sin procesar" seguido (Facebook y otros)
+- **Estado:** reportado el 2026-12-05 por el usuario, con captura: un link de
+  Facebook (`facebook.com/share/r/...`) quedó "Sin procesar" como red "Otra".
+  Dice que le pasa seguido. Causa sin confirmar.
+- **Lo que dice el código:** solo TikTok (oEmbed) e Instagram tienen lectura
+  propia. Para otras redes solo se lee `og:title`/`og:description` de la página.
+  Si no hay texto, no se llama a la IA y queda "Sin procesar". Hipótesis sin
+  confirmar: Facebook pide iniciar sesión a Google y no entrega texto; su
+  oEmbed exige token de app.
+- **Falta:** saber si pasa solo con Facebook o también con Instagram y TikTok;
+  revisar las Ejecuciones de Apps Script ("No se pudo leer la página").
+- **Opciones:** (a) "Resumir con mi nota": el usuario escribe o pega de qué
+  trata y la IA resume eso (sirve para cualquier red); (b) avisar al guardar
+  que esa red no se puede resumir sola; (c) reintento automático (ítem 7).
+- **Criterio de cierre:** decidir con el usuario; un link sin texto se puede
+  resumir desde la app sin ir a la hoja.
+
 ## Índice de fallos (actualizar al cerrar cada incidente)
 | Fecha | Síntoma | Causa confirmada | Ítem/commit |
 |---|---|---|---|
