@@ -78,6 +78,50 @@ function probar() {
   });
 }
 
+/**
+ * Diagnóstico: muestra en el registro qué responde cada red a este servidor
+ * para las filas "Sin procesar" (las 10 más recientes). No llama a la IA ni
+ * cambia la hoja. Se ejecuta desde el editor.
+ */
+function diagnosticar() {
+  var filas = leerFilas_().filter(function (f) { return f.titulo === TITULO_SIN_PROCESAR; }).slice(-10);
+  if (!filas.length) {
+    console.log('No hay filas "Sin procesar".');
+    return;
+  }
+  filas.forEach(function (f) {
+    console.log('==== ' + f.url);
+    var parte = analizarUrl_(f.url);
+    if (!parte) {
+      console.log('Link no válido.');
+      return;
+    }
+    try {
+      for (var i = 0; parte && i <= MAX_REDIRECCIONES; i++) {
+        var r = pedir_(armarUrl_(parte));
+        var codigo = r.getResponseCode();
+        console.log('Paso ' + (i + 1) + ': ' + codigo + ' en ' + parte.host + parte.ruta);
+        if (codigo === 200) {
+          var html = r.getContentText();
+          var titulo = (html.match(/<title[^>]*>([^<]*)/i) || [])[1] || '';
+          var meta = metadatosHtml_(html, plataformaDe_(parte.host));
+          console.log('Tamaño: ' + html.length + ' · <title>: ' + recortar_(titulo, 80) +
+            ' · og:title: ' + (/og:title/i.test(html) ? 'sí' : 'no') +
+            ' · og:description: ' + (/og:description/i.test(html) ? 'sí' : 'no') +
+            ' · pide sesión: ' + (/login|loginForm|iniciar sesi/i.test(html) ? 'sí' : 'no'));
+          console.log('Texto que recibiría la IA: ' +
+            (recortar_(meta.descripcion || meta.titulo, 120) || '(nada)'));
+          break;
+        }
+        parte = destinoDeRedireccion_(r, parte);
+        if (!parte) console.log('Sin redirección válida: aquí se detiene.');
+      }
+    } catch (err) {
+      console.log('Falló la descarga: ' + (err && err.message));
+    }
+  });
+}
+
 /* ---------- Entrada web ---------- */
 
 function doGet() {

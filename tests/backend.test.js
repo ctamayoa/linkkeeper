@@ -304,6 +304,20 @@ test('reprocess: id desconocido o link manipulado en la hoja', () => {
   assert.equal(pedidos.length, antes);
 });
 
+test('diagnosticar: no llama a la IA ni cambia la hoja', () => {
+  const { ctx, post, pedidos, hojas } = entorno((url) => {
+    if (url.includes('facebook.com')) return respuesta(400, '<title>Error</title>');
+    return respuesta(500);
+  });
+  post({ action: 'add', url: 'https://www.facebook.com/share/r/abc' });
+  const antes = JSON.stringify(hojas.Links.datos);
+  const n = pedidos.length;
+  ctx.diagnosticar();
+  assert.ok(pedidos.length > n);
+  assert.ok(pedidos.slice(n).every((p) => !p.url.startsWith('https://api.anthropic.com')));
+  assert.equal(JSON.stringify(hojas.Links.datos), antes);
+});
+
 test('config devuelve las categorías y los errores no filtran detalles', () => {
   const { ctx, post, hojas } = entorno();
   assert.equal(post({ action: 'config' }).categorias.length, 6);
