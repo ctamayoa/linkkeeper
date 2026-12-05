@@ -279,11 +279,18 @@ function iniciar() {
     return respuesta;
   }
 
+  let temporizadorAviso = 0;
+
+  /** Aviso flotante. Se oculta solo, salvo los de espera ("…"); tocarlo lo cierra. */
   function avisar(texto, mal = false) {
     const aviso = $('aviso');
     aviso.textContent = texto;
     aviso.classList.toggle('mal', mal);
     aviso.hidden = !texto;
+    clearTimeout(temporizadorAviso);
+    if (texto && !texto.endsWith('…')) {
+      temporizadorAviso = setTimeout(() => { aviso.hidden = true; }, mal ? 10000 : 5000);
+    }
   }
 
   function crear(etiqueta, clase, texto) {
@@ -690,6 +697,7 @@ function iniciar() {
   $('buscar').addEventListener('input', pintar);
   ['filtro-estado', 'filtro-categoria', 'filtro-plataforma'].forEach((id) => $(id).addEventListener('change', pintar));
   $('btn-actualizar').addEventListener('click', sincronizar);
+  $('aviso').addEventListener('click', () => avisar(''));
   window.addEventListener('online', enviarPendientes);
   $('btn-ajustes').addEventListener('click', abrirAjustes);
   $('btn-pegar').addEventListener('click', pegar);

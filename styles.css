@@ -76,11 +76,19 @@ textarea { resize: vertical; }
 
 main { padding: 12px 12px calc(100px + env(safe-area-inset-bottom)); }
 
+/* Flota sobre la lista, encima de "Pegar link": se ve sin subir. */
 .aviso {
-  margin: 0 0 10px;
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  z-index: 5;
+  margin: 0;
   padding: 12px;
+  background: var(--tarjeta);
   border: 1px solid var(--acento);
   border-radius: 10px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
 }
 
 .aviso.mal { border-color: var(--peligro); color: var(--peligro); }
