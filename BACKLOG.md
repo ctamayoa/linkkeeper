@@ -116,6 +116,11 @@ Convención: un ítem = un trabajo con criterio de cierre. Al cerrarlo se mueve 
   "Error Facebook", sin `og:title` ni descripción. Instagram sin probar con un
   link real (falta uno que haya fallado). Pedirlo haciéndose pasar por el
   robot de vista previa de Facebook fue bloqueado: no se usa.
+- **Causa confirmada 2026-12-05 (`diagnosticar()` en Apps Script, registro
+  del usuario):** 3 de 4 Reels responden 302 a `/accounts/login/` y el
+  servidor recibe la página "Iniciar sesión • Instagram", sin descripción. El
+  otro Reel (Dfkd3L2pZaJ) respondió 200 con descripción: en Instagram el
+  bloqueo es intermitente. Facebook: 302 a `/login/`, sin texto.
 - **Camino legítimo a evaluar:** oEmbed oficial de Meta (Instagram y Facebook),
   que exige una app de Meta y un token de acceso. Sin confirmar si se puede
   para uso personal ni con qué requisitos.
@@ -136,3 +141,4 @@ Convención: un ítem = un trabajo con criterio de cierre. Al cerrarlo se mueve 
 ## Índice de fallos (actualizar al cerrar cada incidente)
 | Fecha | Síntoma | Causa confirmada | Ítem/commit |
 |---|---|---|---|
+| 2026-12-05 | Reels de Instagram y links de Facebook quedan "Sin procesar" | Instagram (a veces) y Facebook (siempre) mandan al servidor de Google a iniciar sesión; no hay texto que resumir | Ítem 10, dec0a0e |
