@@ -104,7 +104,8 @@ Convención: un ítem = un trabajo con criterio de cierre. Al cerrarlo se mueve 
 ### 10. Links que quedan "Sin procesar" seguido (Facebook y otros)
 - **Estado:** reportado el 2026-12-05 por el usuario, con captura: un link de
   Facebook (`facebook.com/share/r/...`) quedó "Sin procesar" como red "Otra".
-  Dice que le pasa seguido. Causa sin confirmar.
+  Dice que le pasa seguido, con Facebook y también con Instagram. Causa sin
+  confirmar.
 - **Lo que dice el código:** solo TikTok (oEmbed) e Instagram tienen lectura
   propia. Para otras redes solo se lee `og:title`/`og:description` de la página.
   Si no hay texto, no se llama a la IA y queda "Sin procesar". Hipótesis sin
