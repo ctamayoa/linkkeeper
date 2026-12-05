@@ -111,8 +111,16 @@ Convención: un ítem = un trabajo con criterio de cierre. Al cerrarlo se mueve 
   Si no hay texto, no se llama a la IA y queda "Sin procesar". Hipótesis sin
   confirmar: Facebook pide iniciar sesión a Google y no entrega texto; su
   oEmbed exige token de app.
-- **Falta:** saber si pasa solo con Facebook o también con Instagram y TikTok;
-  revisar las Ejecuciones de Apps Script ("No se pudo leer la página").
+- **Evidencia 2026-12-05 (desde la PC, no desde Google):** el link de Facebook
+  de la captura, pedido como navegador de celular sin sesión, responde 400
+  "Error Facebook", sin `og:title` ni descripción. Instagram sin probar con un
+  link real (falta uno que haya fallado). Pedirlo haciéndose pasar por el
+  robot de vista previa de Facebook fue bloqueado: no se usa.
+- **Camino legítimo a evaluar:** oEmbed oficial de Meta (Instagram y Facebook),
+  que exige una app de Meta y un token de acceso. Sin confirmar si se puede
+  para uso personal ni con qué requisitos.
+- **El usuario dijo:** lo manual sirve de poco; quiere saber la causa y que se
+  procese solo.
 - **Opciones:** (a) "Resumir con mi nota": el usuario escribe o pega de qué
   trata y la IA resume eso (sirve para cualquier red); (b) avisar al guardar
   que esa red no se puede resumir sola; (c) reintento automático (ítem 7).
