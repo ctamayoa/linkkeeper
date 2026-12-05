@@ -293,6 +293,18 @@ test('reprocess con nota: resume lo escrito sin pedir la página', () => {
   assert.equal(post({ action: 'reprocess', id, nota: 5 }).error, 'bad_request');
 });
 
+test('reprocess con nota: resume aunque tenga título propio y lo conserva', () => {
+  const { post } = entorno((url) => (url.startsWith('https://api.anthropic.com') ? iaOk() : respuesta(500)));
+  const { id } = post({ action: 'add', url: 'https://www.instagram.com/reel/abc' }).row;
+  post({ action: 'update', id, titulo: 'Skill anima fotos' });
+  // Sin nota no se toca una fila con título propio.
+  assert.equal(post({ action: 'reprocess', id }).resumido, false);
+  const r = post({ action: 'reprocess', id, nota: 'Anima tu foto con un video de 5 segundos con este skill' });
+  assert.equal(r.resumido, true);
+  assert.equal(r.row.titulo, 'Skill anima fotos');
+  assert.equal(r.row.resumen, 'Enseña a crear agentes. Sirve para automatizar.');
+});
+
 test('reprocess: id desconocido o link manipulado en la hoja', () => {
   const { post, pedidos, hojas } = entorno(() => respuesta(500));
   assert.equal(post({ action: 'reprocess' }).error, 'bad_request');

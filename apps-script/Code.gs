@@ -252,7 +252,9 @@ function procesar_(url, plataforma, nota) {
 
 /**
  * Vuelve a intentar el resumen de una fila "Sin procesar". No pisa lo que el
- * usuario ya haya puesto a mano; una fila con título propio no se toca.
+ * usuario ya haya puesto a mano. Sin nota, una fila con título propio no se
+ * toca; con nota se resume aunque el usuario ya le haya puesto título (que se
+ * conserva).
  */
 function reprocesar_(datos) {
   if (typeof datos.id !== 'string' || !datos.id) return { ok: false, error: 'bad_request' };
@@ -261,7 +263,7 @@ function reprocesar_(datos) {
   var nota = recortar_(datos.nota, MAX_NOTA);
   var fila = leerFilas_().filter(function (f) { return f.id === datos.id; })[0];
   if (!fila) return { ok: false, error: 'not_found' };
-  if (fila.titulo !== TITULO_SIN_PROCESAR) return { ok: true, resumido: false, row: fila };
+  if (!nota && fila.titulo !== TITULO_SIN_PROCESAR) return { ok: true, resumido: false, row: fila };
 
   // La hoja se puede editar a mano: el link se vuelve a revisar antes de pedirlo.
   var parte = analizarUrl_(fila.url);
@@ -276,9 +278,11 @@ function reprocesar_(datos) {
     // La nota queda guardada aunque la IA falle, para no perder lo escrito.
     if (nota) aplicar.notas = nota;
     if (cambios.autor && !actual.autor) aplicar.autor = cambios.autor;
-    var resumido = Boolean(cambios.titulo) && actual.titulo === TITULO_SIN_PROCESAR;
+    var sinTitulo = actual.titulo === TITULO_SIN_PROCESAR;
+    var resumido = Boolean(cambios.titulo) && (sinTitulo || Boolean(nota));
     if (resumido) {
-      aplicar.titulo = cambios.titulo;
+      // El título que el usuario escribió a mano se respeta.
+      if (sinTitulo) aplicar.titulo = cambios.titulo;
       aplicar.resumen = cambios.resumen;
       aplicar.info_pobre = cambios.info_pobre;
       if (actual.categoria === CATEGORIA_POR_DEFECTO) aplicar.categoria = cambios.categoria;

@@ -595,7 +595,8 @@ function iniciar() {
     $('detalle-titulo').value = f.titulo;
     $('detalle-etiquetas').value = f.etiquetas;
     $('detalle-notas').value = f.notas;
-    $('detalle-nota-ia').hidden = f.titulo !== 'Sin procesar';
+    // Sin resumen (aunque ya tenga título puesto a mano) se puede resumir con la nota.
+    $('detalle-nota-ia').hidden = Boolean(f.resumen);
     $('detalle-error').hidden = true;
     $('dlg-detalle').showModal();
   }
@@ -647,15 +648,16 @@ function iniciar() {
     $('detalle-error').hidden = true;
     avisar('Resumiendo… puede tardar unos segundos.');
     try {
+      // Un título escrito y aún sin guardar se guarda antes, para no perderlo.
+      const f = filas.find((x) => x.id === idAbierto);
+      const titulo = $('detalle-titulo').value.trim();
+      if (f && titulo && titulo !== f.titulo) reemplazar((await llamar('update', { id: idAbierto, titulo })).row);
       const r = await llamar('reprocess', { id: idAbierto, nota });
       reemplazar(r.row);
       pintar();
       if (r.resumido) {
         $('dlg-detalle').close();
         avisar('Resumen listo.');
-      } else if (r.row.titulo !== 'Sin procesar') {
-        $('dlg-detalle').close();
-        avisar('Ese link ya tenía título.');
       } else {
         avisar('');
         errorEn('detalle-error', 'Tu nota quedó guardada, pero no se pudo resumir. Prueba otra vez en un momento.');
